@@ -20,7 +20,7 @@ import { UnparseableJdCard } from '../components/results/UnparseableJdCard';
 import { useState, useEffect, useRef } from 'react';
 
 export default function Home() {
-    const { state, results, resetAnalysis, submitAnalysis, progress, progressMsg } = useAnalysisContext();
+    const { state, results, error, resetAnalysis, submitAnalysis, progress, progressMsg } = useAnalysisContext();
     const [showConfirm, setShowConfirm] = useState(false);
     const topRef = useRef(null);
     const resultsRef = useRef(null);
@@ -190,8 +190,8 @@ export default function Home() {
                                 <AlertTriangle className="w-16 h-16 text-red-500" />
                             </div>
                             <h2 className="text-2xl font-bold">Something went wrong</h2>
-                            <p className="text-gray-500">We couldn't complete the analysis. Please try again.</p>
-                            <Button onClick={() => submitAnalysis(true)}>Try Again</Button>
+                            <p className="text-gray-500 text-center max-w-md">{error || "We couldn't complete the analysis. Please try again."}</p>
+                            <Button onClick={() => submitAnalysis(true)}>Retry Analysis</Button>
                         </motion.div>
                     )}
                 </AnimatePresence>

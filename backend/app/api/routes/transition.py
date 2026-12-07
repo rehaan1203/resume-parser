@@ -31,6 +31,12 @@ async def generate_transition_plan(request: TransitionRequest):
     NO ATS Optimization Tips, NO Skill Gaps, NO Strengths, NO Phrasing.
     """
     try:
+        from app.config import settings
+        if not settings.use_ai_service or not (settings.mistral_api_key or settings.groq_api_key):
+            raise HTTPException(
+                status_code=503,
+                detail="AI service is not configured or available."
+            )
         logger.info(f"📋 Generating transition plan: {request.resume_domain} → {request.jd_domain}")
         degraded = []
         
@@ -68,6 +74,8 @@ async def generate_transition_plan(request: TransitionRequest):
             degraded_sections=degraded
         )
         
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Transition plan generation failed: {e}")
         raise HTTPException(
@@ -109,6 +117,8 @@ async def generate_transition_roadmap(resume_domain: str, jd_domain: str, resume
             temperature=0.3
         )
         return response
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to generate transition roadmap: {e}")
         return {
@@ -156,6 +166,8 @@ async def generate_transition_tips(resume_domain: str, jd_domain: str, resume: s
             temperature=0.3
         )
         return response
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to generate transition tips: {e}")
         return {

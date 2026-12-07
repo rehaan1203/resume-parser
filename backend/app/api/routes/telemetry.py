@@ -1,5 +1,5 @@
 """Resource click telemetry and engagement tracking API routes."""
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any, List
 import json
@@ -12,6 +12,74 @@ router = APIRouter(prefix="/telemetry", tags=["Telemetry"])
 # Resilient in-memory fallback store
 IN_MEMORY_CLICK_COUNTS: Dict[str, int] = {}
 IN_MEMORY_DOMAIN_COUNTS: Dict[str, int] = {}
+
+# In-memory LLM token & cost telemetry store (last 200 calls)
+IN_MEMORY_LLM_USAGE: List[Dict[str, Any]] = []
+
+
+def record_llm_usage(
+    provider: str,
+    model: str,
+    prompt_tokens: int = 0,
+    completion_tokens: int = 0,
+    total_tokens: int = 0,
+    latency_ms: float = 0.0,
+    cost_usd: float = 0.0,
+) -> None:
+    """Record an LLM call's token usage, latency, and estimated cost."""
+    entry = {
+        "provider": provider,
+        "model": model,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "total_tokens": total_tokens or (prompt_tokens + completion_tokens),
+        "latency_ms": round(latency_ms, 2),
+        "cost_usd": round(cost_usd, 6),
+        "timestamp": get_utc_timestamp(),
+    }
+    IN_MEMORY_LLM_USAGE.append(entry)
+    if len(IN_MEMORY_LLM_USAGE) > 200:
+        del IN_MEMORY_LLM_USAGE[:-200]
+
+
+@router.get(
+    "/tokens",
+    status_code=status.HTTP_200_OK,
+    summary="Get in-app LLM token usage and cost telemetry"
+)
+async def get_token_telemetry():
+    """Return cumulative token counts, estimated USD cost, per-model breakdown, and recent LLM calls."""
+    total_prompt = sum(e["prompt_tokens"] for e in IN_MEMORY_LLM_USAGE)
+    total_completion = sum(e["completion_tokens"] for e in IN_MEMORY_LLM_USAGE)
+    total_tokens = sum(e["total_tokens"] for e in IN_MEMORY_LLM_USAGE)
+    total_cost = round(sum(e["cost_usd"] for e in IN_MEMORY_LLM_USAGE), 6)
+
+    by_model: Dict[str, Dict[str, Any]] = {}
+    for e in IN_MEMORY_LLM_USAGE:
+        m = e["model"]
+        bucket = by_model.setdefault(m, {
+            "provider": e["provider"],
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "cost_usd": 0.0,
+        })
+        bucket["calls"] += 1
+        bucket["prompt_tokens"] += e["prompt_tokens"]
+        bucket["completion_tokens"] += e["completion_tokens"]
+        bucket["total_tokens"] += e["total_tokens"]
+        bucket["cost_usd"] = round(bucket["cost_usd"] + e["cost_usd"], 6)
+
+    return {
+        "total_calls": len(IN_MEMORY_LLM_USAGE),
+        "total_prompt_tokens": total_prompt,
+        "total_completion_tokens": total_completion,
+        "total_tokens": total_tokens,
+        "total_cost_usd": total_cost,
+        "by_model": by_model,
+        "recent_calls": list(reversed(IN_MEMORY_LLM_USAGE[-20:])),
+    }
 
 class ResourceClickEvent(BaseModel):
     resource_id: Optional[str] = Field(None, description="Unique ID of the verified resource if available")
@@ -76,7 +144,7 @@ async def record_resource_click(event: ResourceClickEvent):
     status_code=status.HTTP_200_OK,
     summary="Get most engaged learning resources"
 )
-async def get_popular_resources(limit: int = 10):
+async def get_popular_resources(limit: int = Query(10, ge=1, le=100)):
     """
     Retrieve top clicked verified resources by candidate engagement.
     """

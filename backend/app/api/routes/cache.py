@@ -58,12 +58,16 @@ async def clear_cache(
 @router.post(
     "/cache/warmup",
     response_model=CacheWarmupResponse,
+    dependencies=[Depends(require_admin_access)],
     summary="Pre-warm cache with sample data"
 )
 async def warmup_cache():
     """Warm up cache with sample data."""
-    # Instead of mock data, we could just clear the cache entirely or warm it up with real AI
-    return {"status": "error", "message": "Cache warmup is not supported without mock data"}
+    return CacheWarmupResponse(
+        status="disabled",
+        warmed_entries=0,
+        message="Cache warmup is not supported without mock data",
+    )
 
 @router.delete(
     "/cache/invalidate",

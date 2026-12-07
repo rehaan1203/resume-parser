@@ -117,7 +117,6 @@ class Settings(BaseSettings):
     pattern_extraction_enabled: bool = True
     knowledge_retrieval_enabled: bool = True
     max_patterns_per_type: int = 100
-    learning_store_path: str = "./data/learning_memory.json"
     feedback_min_rating: int = 1
     feedback_max_rating: int = 5
     implicit_feedback_enabled: bool = True
@@ -224,6 +223,11 @@ class Settings(BaseSettings):
     sharepoint_jd_cache_ttl_seconds: int = 600
     sharepoint_auto_match_best_fit: bool = True
 
+    # LangSmith Observability & Token Tracking
+    langsmith_tracing: bool = False
+    langsmith_api_key: Optional[str] = None
+    langsmith_project: str = "friction-matcher"
+
     @model_validator(mode='after')
     def validate_api_key(self):
         """Require API key if AI service is enabled."""
@@ -232,10 +236,8 @@ class Settings(BaseSettings):
                 f"gemini AI_MODEL ('{self.ai_model}') is not supported on Mistral client. "
                 "Please configure AI_MODEL='mistral-small-latest' or 'codestral-latest'."
             )
-        if self.use_ai_service and not (self.google_api_key or self.mistral_api_key or self.groq_api_key):
-            raise ValueError("Either GOOGLE_API_KEY, MISTRAL_API_KEY, or GROQ_API_KEY required when USE_AI_SERVICE=true")
-        if self.tools_enabled and not self.tavily_api_key:
-            raise ValueError("TAVILY_API_KEY required when TOOLS_ENABLED=true")
+        if self.use_ai_service and not (self.mistral_api_key or self.groq_api_key):
+            raise ValueError("Either MISTRAL_API_KEY or GROQ_API_KEY required when USE_AI_SERVICE=true")
         return self
 
 settings = Settings()

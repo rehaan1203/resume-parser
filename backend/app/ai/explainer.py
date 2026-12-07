@@ -2,6 +2,7 @@
 import asyncio
 from typing import Dict, Any, List, Union, Optional
 from app.ai.client import GenAIClient
+from app.config import settings
 from app.utils.logger import logger
 from app.prompts.analysis_prompt import build_executive_summary_prompt, build_mismatch_prompt
 from app.prompts.ats_prompt import build_standard_ats_prompt, build_transition_ats_prompt, build_rag_ats_prompt
@@ -119,6 +120,36 @@ class Phase3Explainer:
     ) -> Dict[str, Any]:
         """Generate a structured learning roadmap based on gap type and verified catalog resources."""
         weeks_count = get_roadmap_weeks_count(gap_type)
+        # Live Web (Tavily) + YouTube enrichment for any domain when videos or docs are scarce
+        if gaps and getattr(settings, "tools_enabled", False):
+            existing = list(verified_resources or [])
+            has_video = any((r.get("type") or "").lower() in ("youtube_video", "video") for r in existing if isinstance(r, dict))
+            if not has_video or len(existing) < 2:
+                try:
+                    import asyncio
+                    from app.knowledge.live_resource_fetcher import fetch_live_resources
+                    live_tasks = [
+                        fetch_live_resources(
+                            skill=g,
+                            domain=target_role or "general",
+                            need_video=not has_video,
+                            need_docs=len(existing) < 2,
+                        )
+                        for g in gaps[:2]
+                    ]
+                    live_batches = await asyncio.gather(*live_tasks, return_exceptions=True)
+                    seen_urls = {r.get("url") for r in existing if isinstance(r, dict)}
+                    for batch in live_batches:
+                        if isinstance(batch, list):
+                            for res in batch:
+                                d = res.model_dump()
+                                if d.get("url") and d["url"] not in seen_urls:
+                                    existing.append(d)
+                                    seen_urls.add(d["url"])
+                    verified_resources = existing
+                except Exception as live_err:
+                    logger.debug(f"Live resource enrichment skipped: {live_err}")
+
         if verified_resources or target_role:
             # Compress marketing fluff from descriptions before sending to LLM prompt
             compressed_resources = None
@@ -169,15 +200,6 @@ class Phase3Explainer:
             if verified_resources and isinstance(result, dict):
                 result["verified_resources"] = verified_resources
 
-                # Attach matched multi-modal architecture diagrams
-                try:
-                    from app.knowledge.retriever import get_retriever
-                    matched_diags = get_retriever().get_diagrams_for_skills(gaps, limit=2)
-                    if matched_diags:
-                        result["architecture_diagrams"] = [d.model_dump() for d in matched_diags]
-                except Exception as diag_err:
-                    logger.debug(f"Architecture diagram retrieval skipped: {diag_err}")
-
             return result
         except Exception as e:
             logger.error(f"Failed to generate roadmap: {e}")
@@ -186,6 +208,11 @@ class Phase3Explainer:
             fallback_weeks = []
             for wk_i in range(1, weeks_count + 1):
                 skill_focus = gaps[wk_i - 1] if wk_i - 1 < len(gaps) else (gaps[0] if gaps else "Domain Competencies")
+                day_res = (
+                    [verified_resources[(wk_i - 1) % len(verified_resources)]]
+                    if verified_resources
+                    else [skill_focus]
+                )
                 fallback_weeks.append({
                     "week": wk_i,
                     "focus": f"Week {wk_i}: {skill_focus} Mastery & Practical Application",
@@ -193,19 +220,19 @@ class Phase3Explainer:
                         {
                             "day": (wk_i - 1) * 7 + 1,
                             "action": f"Study foundational documentation, official standards, and architecture for {skill_focus}.",
-                            "resources": [skill_focus],
+                            "resources": day_res,
                             "estimated_time": "2 hours"
                         },
                         {
                             "day": (wk_i - 1) * 7 + 3,
                             "action": f"Build an applied, portfolio-grade project prototype demonstrating {skill_focus}.",
-                            "resources": [skill_focus],
+                            "resources": day_res,
                             "estimated_time": "3 hours"
                         },
                         {
                             "day": (wk_i - 1) * 7 + 5,
                             "action": f"Conduct review, write unit tests, and prepare technical interview talking points for {skill_focus}.",
-                            "resources": [skill_focus],
+                            "resources": day_res,
                             "estimated_time": "2 hours"
                         }
                     ]

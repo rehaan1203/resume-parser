@@ -103,21 +103,51 @@ export const ATSOptimizationTips = ({ tips, isDegraded }) => {
                                 </span>
                             </div>
                             {group.suggestions.length === 1 ? (
-                                <p className="text-zinc-800 dark:text-zinc-200 leading-relaxed font-medium mt-1 text-justify">
-                                    {typeof group.suggestions[0] === 'object' && group.suggestions[0] !== null ? (
-                                        group.suggestions[0].original ? (
-                                            <span>
-                                                <span className="line-through text-zinc-500 dark:text-zinc-400 mr-2">{group.suggestions[0].original}</span>
-                                                <span className="text-emerald-600 dark:text-emerald-400 font-bold mr-2">→ {group.suggestions[0].suggested}</span>
-                                                {group.suggestions[0].reason && <span className="text-sm text-zinc-500 dark:text-zinc-400 italic">({group.suggestions[0].reason})</span>}
-                                            </span>
-                                        ) : (
-                                            JSON.stringify(group.suggestions[0])
-                                        )
-                                    ) : (
-                                        group.suggestions[0]
-                                    )}
-                                </p>
+                                (() => {
+                                    let item = group.suggestions[0];
+                                    if (typeof item === 'string' && item.trim().startsWith('{')) {
+                                        try { item = JSON.parse(item); } catch { /* keep string */ }
+                                    }
+                                    if (typeof item === 'object' && item !== null) {
+                                        if (item.original) {
+                                            return (
+                                                <p className="text-zinc-800 dark:text-zinc-200 leading-relaxed font-medium mt-1 text-justify">
+                                                    <span className="line-through text-zinc-500 dark:text-zinc-400 mr-2">{item.original}</span>
+                                                    <span className="text-emerald-600 dark:text-emerald-400 font-bold mr-2">→ {item.suggested}</span>
+                                                    {item.reason && <span className="text-sm text-zinc-500 dark:text-zinc-400 italic">({item.reason})</span>}
+                                                </p>
+                                            );
+                                        }
+                                        if (item.star_template || item.action_verbs || item.example_after) {
+                                            return (
+                                                <div className="space-y-2.5 mt-1 text-sm">
+                                                    {Array.isArray(item.action_verbs) && item.action_verbs.length > 0 && (
+                                                        <div className="flex flex-wrap gap-1.5 items-center">
+                                                            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mr-1">Action Verbs:</span>
+                                                            {item.action_verbs.map((v, vIdx) => (
+                                                                <span key={vIdx} className="px-2 py-0.5 text-xs rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-medium">{v}</span>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                    {item.star_template && (
+                                                        <div className="p-2.5 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200">
+                                                            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 block mb-1">STAR Template</span>
+                                                            {item.star_template}
+                                                        </div>
+                                                    )}
+                                                    {(item.example_before || item.example_after) && (
+                                                        <div className="space-y-1 text-xs">
+                                                            {item.example_before && <p className="text-zinc-500 line-through">Before: {item.example_before}</p>}
+                                                            {item.example_after && <p className="text-emerald-600 dark:text-emerald-400 font-medium">After: {item.example_after}</p>}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+                                        return <p className="text-zinc-800 dark:text-zinc-200 leading-relaxed font-medium mt-1">{item.suggestion || item.text || JSON.stringify(item)}</p>;
+                                    }
+                                    return <p className="text-zinc-800 dark:text-zinc-200 leading-relaxed font-medium mt-1 text-justify">{item}</p>;
+                                })()
                             ) : (
                                 <ul className="list-disc list-outside ml-4 mt-1 space-y-2 text-zinc-800 dark:text-zinc-200 leading-relaxed font-medium text-justify">
                                     {group.suggestions.map((suggestion, sIdx) => (

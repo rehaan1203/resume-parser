@@ -110,7 +110,25 @@ class OutlookService:
         """Execute a Graph HTTP call with shared connection pooling and 429/503 Retry-After backoff."""
         client = self._get_graph_client()
         for attempt in range(1, max_attempts + 1):
-            resp = await client.request(method, url, **kwargs)
+            try:
+                resp = await client.request(method, url, **kwargs)
+            except (httpx.TimeoutException, httpx.ConnectError) as exc:
+                if attempt == max_attempts:
+                    raise
+                delay = float(2 ** attempt)
+                logger.warning(
+                    f"Microsoft Graph network error ({type(exc).__name__}) on {method} {url.split('?')[0]}; "
+                    f"retrying in {delay:.1f}s (attempt {attempt}/{max_attempts})."
+                )
+                await asyncio.sleep(delay)
+                continue
+            if resp.status_code == 401 and attempt < max_attempts:
+                self._cached_token = None
+                self._token_expires_at = 0.0
+                new_token = await self.get_access_token()
+                if new_token and "headers" in kwargs and isinstance(kwargs["headers"], dict):
+                    kwargs["headers"] = {**kwargs["headers"], "Authorization": f"Bearer {new_token}"}
+                continue
             if resp.status_code not in (429, 503, 504) or attempt == max_attempts:
                 return resp
             retry_after_raw = resp.headers.get("Retry-After")
@@ -491,6 +509,7 @@ class OutlookService:
 
         try:
             import PyPDF2
+            text_parts = []
             reader = PyPDF2.PdfReader(io.BytesIO(raw_bytes))
             for page in reader.pages:
                 extracted = page.extract_text()

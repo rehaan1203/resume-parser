@@ -143,7 +143,7 @@ class JDExtractor:
                 context = '\n'.join(lines[start:end])
                 return {"text": context, "source": "linkedin"}
         
-        return {"text": text[:10000], "source": "linkedin"}
+        return {"text": text[:15000], "source": "linkedin"}
     
     def _extract_indeed(self, soup: BeautifulSoup) -> Dict[str, any]:
         """Extract from Indeed job page."""
@@ -161,7 +161,7 @@ class JDExtractor:
                 if len(text) > 200:
                     return {"text": text, "source": "indeed"}
         
-        return {"text": soup.get_text(separator='\n', strip=True)[:10000], "source": "indeed"}
+        return {"text": soup.get_text(separator='\n', strip=True)[:15000], "source": "indeed"}
     
     def _extract_glassdoor(self, soup: BeautifulSoup) -> Dict[str, any]:
         """Extract from Glassdoor job page."""
@@ -179,7 +179,7 @@ class JDExtractor:
                 if len(text) > 200:
                     return {"text": text, "source": "glassdoor"}
         
-        return {"text": soup.get_text(separator='\n', strip=True)[:10000], "source": "glassdoor"}
+        return {"text": soup.get_text(separator='\n', strip=True)[:15000], "source": "glassdoor"}
     
     def _extract_generic(self, soup: BeautifulSoup) -> Dict[str, any]:
         """Generic extraction for unknown job boards."""
@@ -221,7 +221,7 @@ class JDExtractor:
                 if len(context) > 300:
                     return {"text": context, "source": "generic"}
         
-        return {"text": all_text[:10000], "source": "generic"}
+        return {"text": all_text[:15000], "source": "generic"}
     
     async def extract_multiple(self, urls: List[str]) -> List[Dict[str, any]]:
         """Extract from multiple URLs."""

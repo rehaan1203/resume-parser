@@ -26,10 +26,10 @@ export const FrictionVisualization = ({ points }) => {
     };
     return (<div className="space-y-4">
       <h3 className="text-xl font-bold mb-4 flex items-center text-zinc-900 dark:text-zinc-100">
-        Friction Points <span className="ml-2 px-2 py-0.5 text-sm bg-zinc-100 dark:bg-zinc-800 rounded-full">{points.length}</span>
+        Friction Points <span className="ml-2 px-2 py-0.5 text-sm bg-zinc-100 dark:bg-zinc-800 rounded-full">{(points || []).length}</span>
       </h3>
       <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.1 } } }} initial="hidden" animate="show">
-        {points.map((point) => (<motion.div key={point.id} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="mb-3">
+        {(points || []).map((point) => (<motion.div key={point.id} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="mb-3">
             <div className={cn("border rounded-lg overflow-hidden transition-all duration-200 cursor-pointer backdrop-blur-md bg-zinc-50/50 dark:bg-[#09090b]/50 hover:bg-white/80 dark:hover:bg-[#111113]/80", expandedIds.includes(point.id) ? "border-zinc-300 dark:border-zinc-700 shadow-sm" : "border-zinc-200 dark:border-zinc-800")} onClick={() => toggleExpand(point.id)}>
               <div className="p-4 flex items-start justify-between">
                 <div className="flex items-start gap-3 flex-1">

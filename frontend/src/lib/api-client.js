@@ -1,6 +1,6 @@
 // frontend/src/lib/api-client.js
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 function extractErrorMessage(error, fallback = 'Analysis failed') {
     if (!error) return fallback;
@@ -83,6 +83,32 @@ export const api = {
                 // Ignore parse error
             }
             throw new Error(errorMsg);
+        }
+        return await response.json();
+    },
+    getResourceProgress: async () => {
+        try {
+            const response = await fetch(`${API_BASE}/api/v1/learning/resources/progress`);
+            if (!response.ok) return {};
+            const data = await response.json();
+            return data.completed_resources || {};
+        } catch {
+            return {};
+        }
+    },
+    toggleResourceCompletion: async ({ resourceKey, title, url, completed }) => {
+        const response = await fetch(`${API_BASE}/api/v1/learning/resources/toggle`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                resource_key: resourceKey,
+                title: title || '',
+                url: url || '',
+                completed: Boolean(completed),
+            }),
+        });
+        if (!response.ok) {
+            throw new Error('Failed to update resource completion');
         }
         return await response.json();
     },
@@ -185,6 +211,9 @@ export const api = {
         } catch (err) {
             if (err?.name === 'AbortError') {
                 throw new Error('Analysis request timed out. Please try again.');
+            }
+            if (err instanceof TypeError && /fetch|network|load failed/i.test(err.message)) {
+                throw new Error('Cannot reach the analysis server. Please check that the backend is running and retry.');
             }
             throw err;
         } finally {

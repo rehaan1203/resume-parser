@@ -2,7 +2,7 @@
 import os
 import json
 import re
-from typing import List, Dict, Any, Optional, Set
+from typing import List, Dict, Any, Optional, Set, Tuple
 from app.knowledge.models import VerifiedResource, ResourceSearchResult, ResourceType, PhrasingTemplate, TransitionBridge, InterviewGuideItem, DiagramResource, QueryConstraints
 from app.knowledge.embedding_service import EmbeddingService
 from app.knowledge.vector_store import BaseVectorStore, get_vector_store

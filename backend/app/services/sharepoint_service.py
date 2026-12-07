@@ -99,6 +99,8 @@ class SharePointService:
             raise ValueError("SHAREPOINT_SITE_URL is not configured.")
 
         parsed = urlparse(self.site_url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(f"Invalid SHAREPOINT_SITE_URL: {self.site_url}")
         hostname = parsed.netloc
         relative_path = parsed.path.strip("/")
         return hostname, relative_path
@@ -185,7 +187,7 @@ class SharePointService:
         if (
             not force_refresh
             and not version_stale
-            and self._cached_jds
+            and self._last_cache_time > 0
             and (now - self._last_cache_time < self.cache_ttl_seconds)
         ):
             return self._cached_jds
@@ -201,7 +203,7 @@ class SharePointService:
             if (
                 not force_refresh
                 and not version_stale
-                and self._cached_jds
+                and self._last_cache_time > 0
                 and (now - self._last_cache_time < self.cache_ttl_seconds)
             ):
                 return self._cached_jds

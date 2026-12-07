@@ -46,6 +46,12 @@ async def streaming_analyze(websocket: WebSocket):
     try:
         # Receive request
         data = await websocket.receive_json()
+        if not isinstance(data, dict):
+            await manager.send_message(websocket, {
+                "type": "error",
+                "message": "Invalid payload: JSON object expected"
+            })
+            return
         resume = data.get("resume", "")
         jd_text = data.get("jd_text", "")
         jd_url = data.get("jd_url", "")

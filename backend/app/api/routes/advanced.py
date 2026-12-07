@@ -1,6 +1,7 @@
 """Advanced AI feature routes."""
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException, status, Depends
+from pydantic import BaseModel, Field
 from app.models.api_models import AnalysisRequest
 from app.ai.orchestrator import DeterministicOrchestrator
 from app.ai.interview_questions import InterviewQuestionGenerator
@@ -13,12 +14,19 @@ from app.utils.logger import logger
 router = APIRouter()
 
 def get_ai_client():
-    if not settings.use_ai_service or not any([settings.google_api_key, settings.mistral_api_key, settings.groq_api_key]):
+    if not settings.use_ai_service or not any([settings.mistral_api_key, settings.groq_api_key]):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AI service not available"
         )
-    return GenAIClient()
+    try:
+        return GenAIClient()
+    except Exception as e:
+        logger.error(f"Failed to initialize AI client: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI service not available"
+        )
 
 
 @router.post(
@@ -173,13 +181,21 @@ async def get_catalog_health():
     "/advanced/roadmap/customize",
     summary="Filter and customize roadmap resources using candidate criteria"
 )
-async def customize_roadmap_resources(payload: Dict[str, Any]):
+class CustomizeRoadmapRequest(BaseModel):
+    missing_skills: List[str] = Field(default_factory=list)
+    domain: str = Field(default="tech", min_length=1)
+    max_hours_per_week: int = Field(default=10, ge=1, le=168)
+    preferred_format: str = Field(default="all")
+    free_only: bool = Field(default=False)
+
+
+async def customize_roadmap_resources(payload: CustomizeRoadmapRequest):
     """Dynamically re-rank and filter verified learning resources based on pacing and format."""
-    skills = payload.get("missing_skills", [])
-    domain = payload.get("domain", "tech")
-    max_hours = payload.get("max_hours_per_week", 10)
-    preferred_format = payload.get("preferred_format", "all")  # all, video, documentation, course
-    free_only = payload.get("free_only", False)
+    skills = payload.missing_skills
+    domain = payload.domain
+    max_hours = payload.max_hours_per_week
+    preferred_format = payload.preferred_format  # all, video, documentation, course
+    free_only = payload.free_only
 
     from app.knowledge.retriever import get_retriever
     retriever = get_retriever()
@@ -219,7 +235,7 @@ async def customize_roadmap_resources(payload: Dict[str, Any]):
         logger.error(f"Error customizing roadmap: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="Failed to customize roadmap resources."
         )
 
 
@@ -236,6 +252,6 @@ async def get_rag_catalog_health():
     "/rag/customize-roadmap",
     summary="Filter and customize roadmap resources (Alias)"
 )
-async def customize_rag_roadmap(payload: Dict[str, Any]):
+async def customize_rag_roadmap(payload: CustomizeRoadmapRequest):
     """RAG-namespaced alias for roadmap customization."""
     return await customize_roadmap_resources(payload)

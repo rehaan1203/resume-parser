@@ -448,5 +448,181 @@
     "health_status": "active",
     "last_checked_at": "2026-11-11T12:00:00.000000+00:00",
     "publication_year": 2025
+  },
+  {
+    "id": "tech-yt-fastapi-full",
+    "title": "FastAPI Full Course for Beginners (Async APIs & Pydantic)",
+    "url": "https://www.youtube.com/watch?v=0sOvCWFmrtA",
+    "platform": "YouTube",
+    "type": "youtube_video",
+    "domain": "tech",
+    "skills_covered": [
+      "fastapi",
+      "python",
+      "pydantic",
+      "rest api",
+      "async"
+    ],
+    "difficulty": "beginner",
+    "duration_hours": 4.0,
+    "is_free": true,
+    "verified_at": "2026-12-03",
+    "description": "Comprehensive FastAPI video tutorial covering Pydantic schemas, dependency injection, async endpoints, and PostgreSQL integration.",
+    "health_status": "active",
+    "publication_year": 2025
+  },
+  {
+    "id": "tech-yt-nextjs-react",
+    "title": "Next.js 14 & React App Router Full Course",
+    "url": "https://www.youtube.com/watch?v=wm5gMKuwSYk",
+    "platform": "YouTube",
+    "type": "youtube_video",
+    "domain": "tech",
+    "skills_covered": [
+      "nextjs",
+      "react",
+      "frontend",
+      "tailwind",
+      "typescript"
+    ],
+    "difficulty": "intermediate",
+    "duration_hours": 3.5,
+    "is_free": true,
+    "verified_at": "2026-12-03",
+    "description": "Hands-on video walkthrough of Next.js App Router, Server Components, API routes, and modern React state management.",
+    "health_status": "active",
+    "publication_year": 2025
+  },
+  {
+    "id": "tech-yt-docker-k8s",
+    "title": "Docker & Kubernetes Tutorial for Beginners",
+    "url": "https://www.youtube.com/watch?v=3c-iBn73dDE",
+    "platform": "YouTube",
+    "type": "youtube_video",
+    "domain": "tech",
+    "skills_covered": [
+      "docker",
+      "kubernetes",
+      "containers",
+      "devops",
+      "ci/cd"
+    ],
+    "difficulty": "beginner",
+    "duration_hours": 3.0,
+    "is_free": true,
+    "verified_at": "2026-12-03",
+    "description": "Practical video course on containerizing applications with Docker and orchestrating deployments with Kubernetes.",
+    "health_status": "active",
+    "publication_year": 2025
+  },
+  {
+    "id": "tech-yt-azure-ai",
+    "title": "Microsoft Azure AI & Cloud Fundamentals Video Course",
+    "url": "https://www.youtube.com/watch?v=NKEFWyqJ5XA",
+    "platform": "YouTube",
+    "type": "youtube_video",
+    "domain": "tech",
+    "skills_covered": [
+      "azure",
+      "azure openai",
+      "azure blob storage",
+      "cloud",
+      "ai engineering"
+    ],
+    "difficulty": "intermediate",
+    "duration_hours": 3.0,
+    "is_free": true,
+    "verified_at": "2026-12-03",
+    "description": "End-to-end video guide to Azure Cloud services, Blob Storage, Azure OpenAI, and production cloud security.",
+    "health_status": "active",
+    "publication_year": 2025
+  },
+  {
+    "id": "tech-yt-langgraph-agents",
+    "title": "LangGraph & Multi-Agent AI Systems Tutorial",
+    "url": "https://www.youtube.com/watch?v=jGg_1h0qzaM",
+    "platform": "YouTube",
+    "type": "youtube_video",
+    "domain": "tech",
+    "skills_covered": [
+      "langgraph",
+      "langchain",
+      "rag",
+      "ai agents",
+      "llm"
+    ],
+    "difficulty": "intermediate",
+    "duration_hours": 2.0,
+    "is_free": true,
+    "verified_at": "2026-12-03",
+    "description": "Step-by-step video tutorial building stateful multi-agent workflows, tool calling, and RAG pipelines with LangGraph.",
+    "health_status": "active",
+    "publication_year": 2025
+  },
+  {
+    "id": "tech-yt-postgresql-redis",
+    "title": "PostgreSQL & Redis Caching Architecture Tutorial",
+    "url": "https://www.youtube.com/watch?v=qw--VYLpxG4",
+    "platform": "YouTube",
+    "type": "youtube_video",
+    "domain": "tech",
+    "skills_covered": [
+      "postgresql",
+      "sql",
+      "redis",
+      "caching",
+      "database"
+    ],
+    "difficulty": "intermediate",
+    "duration_hours": 2.5,
+    "is_free": true,
+    "verified_at": "2026-12-03",
+    "description": "Deep-dive video tutorial on PostgreSQL indexing, query optimization, and Redis distributed caching patterns.",
+    "health_status": "active",
+    "publication_year": 2025
+  },
+  {
+    "id": "tech-yt-aws-cloud",
+    "title": "AWS Certified Solutions Architect & Cloud Video Course",
+    "url": "https://www.youtube.com/watch?v=Ia-UEYYR44s",
+    "platform": "YouTube",
+    "type": "youtube_video",
+    "domain": "tech",
+    "skills_covered": [
+      "aws",
+      "ec2",
+      "s3",
+      "iam",
+      "cloud architecture"
+    ],
+    "difficulty": "intermediate",
+    "duration_hours": 4.5,
+    "is_free": true,
+    "verified_at": "2026-12-03",
+    "description": "Complete AWS cloud architecture video course covering IAM, S3, EC2, VPC networking, and serverless Lambda.",
+    "health_status": "active",
+    "publication_year": 2025
+  },
+  {
+    "id": "tech-yt-python-llm",
+    "title": "Python for AI Engineering & LLM Applications",
+    "url": "https://www.youtube.com/watch?v=bZQun8Y4L2A",
+    "platform": "YouTube",
+    "type": "youtube_video",
+    "domain": "tech",
+    "skills_covered": [
+      "python",
+      "llm",
+      "prompt engineering",
+      "embeddings",
+      "rag"
+    ],
+    "difficulty": "beginner",
+    "duration_hours": 2.0,
+    "is_free": true,
+    "verified_at": "2026-12-03",
+    "description": "Practical Python video guide for building LLM-powered apps, embeddings, and structured prompt pipelines.",
+    "health_status": "active",
+    "publication_year": 2025
   }
 ]

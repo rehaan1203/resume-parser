@@ -198,7 +198,8 @@ class DeterministicOrchestrator:
             base_score = calculate_overall_score(skills_score, seniority_analysis.get("seniority_score"))
             overall_score = round(base_score * 0.95) if base_score is not None else skills_score
         else:
-            overall_score = calculate_overall_score(skills_score, seniority_analysis.get("seniority_score"))
+            base_score = calculate_overall_score(skills_score, seniority_analysis.get("seniority_score"))
+            overall_score = base_score if base_score is not None else skills_score
         
         await report(25, "Analyzing skill gaps...")
         friction_data = generate_friction_and_strengths(

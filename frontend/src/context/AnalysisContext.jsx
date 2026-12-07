@@ -14,7 +14,7 @@ export const AnalysisProvider = ({ children }) => {
         setFormData(prev => ({ ...prev, ...data }));
         setHasUnanalyzedChanges(true);
     };
-    const submitAnalysis = async () => {
+    const submitAnalysis = async (forceFresh = false) => {
         setState('LOADING');
         setError(null);
         setProgress(0);
@@ -43,6 +43,8 @@ export const AnalysisProvider = ({ children }) => {
         setFormData({ resume: '', jdText: '', jdUrl: '' });
         setResults(null);
         setError(null);
+        setProgress(0);
+        setProgressMsg("");
         setState('IDLE');
         setHasUnanalyzedChanges(true);
     };

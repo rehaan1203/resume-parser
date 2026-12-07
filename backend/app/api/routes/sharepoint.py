@@ -78,7 +78,7 @@ async def refresh_sharepoint_cache() -> Dict[str, Any]:
             "success": True,
             "message": "SharePoint JD cache refreshed successfully.",
             "activeJdCount": len(jds),
-            "jobs": [j["title"] for j in jds],
+            "jobs": [j.get("title", "Untitled") for j in jds],
         }
     except Exception as e:
         logger.error(f"Error refreshing SharePoint cache: {e}")

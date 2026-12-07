@@ -19,7 +19,7 @@ export const ResumeInput = ({ value, onChange, error }) => {
         let combinedText = '';
         for (const file of acceptedFiles) {
             const fileNameLower = file.name.toLowerCase();
-            if (fileNameLower.endsWith('.pdf')) {
+            if (fileNameLower.endsWith('.pdf') || fileNameLower.endsWith('.docx')) {
                 try {
                     setIsUploading(true);
                     setUploadStatus(`Parsing ${file.name}...`);
@@ -28,7 +28,7 @@ export const ResumeInput = ({ value, onChange, error }) => {
                         combinedText += `\n--- ${file.name} ---\n${result.text.trim()}\n`;
                     }
                 } catch (err) {
-                    console.error('Failed to parse PDF:', err);
+                    console.error('Failed to parse file:', err);
                     setUploadError(err.message || `Failed to extract text from ${file.name}`);
                 } finally {
                     setIsUploading(false);
@@ -51,11 +51,12 @@ export const ResumeInput = ({ value, onChange, error }) => {
         }
     }, [onChange, value]);
 
-    const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
         onDrop,
         accept: {
             'text/plain': ['.txt'],
-            'application/pdf': ['.pdf']
+            'application/pdf': ['.pdf'],
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
         }
     });
 
@@ -75,7 +76,7 @@ export const ResumeInput = ({ value, onChange, error }) => {
         let combinedText = '';
         for (const file of files) {
             const fileNameLower = file.name.toLowerCase();
-            if (fileNameLower.endsWith('.pdf')) {
+            if (fileNameLower.endsWith('.pdf') || fileNameLower.endsWith('.docx')) {
                 try {
                     setIsUploading(true);
                     setUploadStatus(`Parsing ${file.name}...`);
@@ -84,7 +85,7 @@ export const ResumeInput = ({ value, onChange, error }) => {
                         combinedText += `\n--- ${file.name} ---\n${result.text.trim()}\n`;
                     }
                 } catch (err) {
-                    console.error('Failed to parse PDF:', err);
+                    console.error('Failed to parse file:', err);
                     setUploadError(err.message || `Failed to extract text from ${file.name}`);
                 } finally {
                     setIsUploading(false);
@@ -121,6 +122,10 @@ export const ResumeInput = ({ value, onChange, error }) => {
                 {uploadStatus || 'Parsing PDF...'}
               </span>
             )}
+            <Button variant="ghost" size="sm" onClick={open} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" disabled={isUploading}>
+            <Upload className="w-4 h-4 mr-2"/>
+            Browse
+            </Button>
             <Button variant="ghost" size="sm" onClick={handlePasteFromClipboard} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" disabled={isUploading}>
             <Clipboard className="w-4 h-4 mr-2"/>
             Paste
@@ -130,7 +135,7 @@ export const ResumeInput = ({ value, onChange, error }) => {
 
       <div {...getRootProps()} className="relative">
         <input {...getInputProps()}/>
-        <textarea value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setIsFocused(true)} onBlur={() => setIsFocused(false)} placeholder="Paste your resume here, or drag & drop .txt/.pdf files..." className="w-full h-64 p-5 text-sm bg-zinc-50/50 dark:bg-[#09090b]/50 border border-zinc-200 dark:border-zinc-800 rounded-lg resize-none focus:outline-none z-10 relative transition-colors shadow-inner" onClick={(e) => e.stopPropagation()} 
+        <textarea value={value} onChange={(e) => { if (uploadError) setUploadError(''); onChange(e.target.value); }} onFocus={() => setIsFocused(true)} onBlur={() => setIsFocused(false)} placeholder="Paste your resume here, or drag & drop .txt/.pdf/.docx files..." className="w-full h-64 p-5 text-sm bg-zinc-50/50 dark:bg-[#09090b]/50 border border-zinc-200 dark:border-zinc-800 rounded-lg resize-none focus:outline-none z-10 relative transition-colors shadow-inner" onClick={(e) => e.stopPropagation()} 
     />
 
         <AnimatePresence>
@@ -144,10 +149,10 @@ export const ResumeInput = ({ value, onChange, error }) => {
       <div className="mt-2 flex justify-between items-center text-xs">
         <span className={cn(uploadError || error ? "text-red-500 flex items-center gap-1" : "text-gray-500")}>
           {uploadError && <AlertCircle className="w-3.5 h-3.5 inline mr-1 flex-shrink-0" />}
-          {uploadError || error || 'Supports pasting text or uploading .txt / .pdf files'}
+          {uploadError || error || 'Supports pasting text or uploading .txt / .pdf / .docx files'}
         </span>
-        <span className={cn("font-medium", value.length > 10000 ? "text-red-500" : "text-gray-400")}>
-          {value.length}/10000
+        <span className={cn("font-medium", value.length > 15000 ? "text-red-500" : "text-gray-400")}>
+          {value.length}/15000
         </span>
       </div>
     </Card>);

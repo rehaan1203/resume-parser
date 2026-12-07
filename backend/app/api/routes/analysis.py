@@ -44,6 +44,8 @@ async def analyze_resume(
                 detail="AI service is not configured or available."
             )
             
+    except HTTPException:
+        raise
     except ValueError as e:
         logger.warning(f"Validation error: {str(e)}")
         raise HTTPException(

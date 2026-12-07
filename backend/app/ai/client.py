@@ -1,6 +1,7 @@
 """AI client wrapper with deterministic settings."""
 import asyncio
 import contextvars
+import os
 import time
 from typing import List, Optional, Dict, Any
 # from google import genai
@@ -10,7 +11,23 @@ from mistralai.models.chat_completion import ChatMessage
 from app.config import settings
 from app.utils.logger import logger
 from app.utils.exceptions import LLMTruncationError
+from app.utils.token_counter import calculate_cost
+from app.api.routes.telemetry import record_llm_usage
 from tenacity import retry, stop_after_attempt, wait_random_exponential, retry_if_not_exception_type
+
+try:
+    from langsmith import traceable
+except ImportError:
+    def traceable(*args, **kwargs):
+        def decorator(fn):
+            return fn
+        return decorator
+
+# Sync LangSmith environment variables from Pydantic settings when enabled
+if getattr(settings, "langsmith_tracing", False) and getattr(settings, "langsmith_api_key", None):
+    os.environ.setdefault("LANGSMITH_TRACING", "true")
+    os.environ.setdefault("LANGSMITH_API_KEY", settings.langsmith_api_key)
+    os.environ.setdefault("LANGSMITH_PROJECT", getattr(settings, "langsmith_project", "friction-matcher"))
 
 import httpx
 
@@ -141,13 +158,34 @@ class GenAIClient:
                 )
                 elapsed = (time.time() - start_time) * 1000
                 logger.info(f"Groq response received in {elapsed:.0f}ms")
+                if hasattr(completion, "usage") and completion.usage:
+                    raw_p = getattr(completion.usage, "prompt_tokens", 0)
+                    raw_c = getattr(completion.usage, "completion_tokens", 0)
+                    raw_t = getattr(completion.usage, "total_tokens", 0)
+                    p_tok = int(raw_p) if isinstance(raw_p, (int, float)) else 0
+                    c_tok = int(raw_c) if isinstance(raw_c, (int, float)) else 0
+                    t_tok = int(raw_t) if isinstance(raw_t, (int, float)) else (p_tok + c_tok)
+                    cost = calculate_cost(t_tok, candidate_model)
+                    record_llm_usage("groq", candidate_model, p_tok, c_tok, t_tok, elapsed, cost)
+                    logger.info(f"Groq token usage: prompt={p_tok}, completion={c_tok}, total={t_tok}, est_cost=${cost:.6f}")
                 if completion.choices and completion.choices[0].message.content:
+                    choice = completion.choices[0]
+                    finish_reason = getattr(choice, "finish_reason", None)
+                    if finish_reason in ["length", "model_length"]:
+                        raise LLMTruncationError(
+                            f"Groq response was truncated due to length limit (finish_reason='{finish_reason}')",
+                            completion_tokens=c_tok if hasattr(completion, "usage") and completion.usage else 0,
+                        )
                     GenAIClient._resolved_groq_model = candidate_model
-                    return completion.choices[0].message.content
+                    return choice.message.content
                 raise ValueError("Empty response returned from Groq API")
             except Exception as e:
                 last_err = e
                 err_low = str(e).lower()
+                if "401" in err_low or "unauthorized" in err_low or "invalid_api_key" in err_low:
+                    GenAIClient._groq_unavailable = True
+                    logger.warning("Groq API key invalid/unauthorized (401); disabling Groq for this session.")
+                    raise
                 if "404" in err_low or "model_not_found" in err_low or "does not exist" in err_low:
                     logger.warning(f"Groq model '{candidate_model}' unavailable (404); trying next fallback if any.")
                     continue
@@ -160,6 +198,7 @@ class GenAIClient:
             raise last_err
         raise RuntimeError("Groq failover failed with no available models.")
 
+    @traceable(run_type="llm", name="GenAIClient.generate_content")
     @retry(
         stop=stop_after_attempt(4),
         wait=wait_random_exponential(multiplier=2.0, min=3, max=14),
@@ -199,7 +238,7 @@ class GenAIClient:
                     # Direct Groq route if requested, Mistral unavailable, or Mistral in post-429 cooldown
                     mistral_cooling_down = time.time() < GenAIClient._mistral_cooldown_until
                     if self.groq_client and not GenAIClient._groq_unavailable and (
-                        (model and any(m in model.lower() for m in ["llama", "mixtral", "groq", "qwen"]))
+                        (model and any(m in model.lower() for m in ["llama", "mixtral", "groq", "qwen", "gpt-oss"]))
                         or not self.client
                         or mistral_cooling_down
                     ):
@@ -227,8 +266,15 @@ class GenAIClient:
                         logger.info(f"Response received from model {resp_model} in {elapsed:.0f}ms")
 
                         if hasattr(response, "usage") and response.usage:
-                            completion_tokens = getattr(response.usage, "completion_tokens", 0)
-                            logger.info(f"LLM token usage: completion_tokens={completion_tokens}")
+                            raw_p = getattr(response.usage, "prompt_tokens", 0)
+                            raw_c = getattr(response.usage, "completion_tokens", 0)
+                            raw_t = getattr(response.usage, "total_tokens", 0)
+                            prompt_tokens = int(raw_p) if isinstance(raw_p, (int, float)) else 0
+                            completion_tokens = int(raw_c) if isinstance(raw_c, (int, float)) else 0
+                            total_tokens = int(raw_t) if isinstance(raw_t, (int, float)) else (prompt_tokens + completion_tokens)
+                            cost = calculate_cost(total_tokens, str(resp_model))
+                            record_llm_usage("mistral", str(resp_model), prompt_tokens, completion_tokens, total_tokens, elapsed, cost)
+                            logger.info(f"LLM token usage: prompt={prompt_tokens}, completion={completion_tokens}, total={total_tokens}, est_cost=${cost:.6f}")
                         else:
                             completion_tokens = 0
 
@@ -251,6 +297,12 @@ class GenAIClient:
 
                     except Exception as e:
                         err_str = str(e).lower()
+                        if ("401" in err_str or "unauthorized" in err_str or "invalid_api_key" in err_str):
+                            GenAIClient._mistral_cooldown_until = time.time() + 300.0
+                            logger.warning("Mistral API key invalid/unauthorized (401); failing over to Groq if available.")
+                            if self.groq_client and not GenAIClient._groq_unavailable:
+                                return await self._call_groq(prompt, model=None, temperature=temperature, max_output_tokens=max_output_tokens)
+                            raise
                         if ("429" in err_str or "rate" in err_str or "too many requests" in err_str):
                             GenAIClient._mistral_cooldown_until = time.time() + 20.0
                             if self.groq_client and not GenAIClient._groq_unavailable:
